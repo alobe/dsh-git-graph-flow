@@ -1,7 +1,8 @@
-// Usage: node bench/desktop-report.mjs path.csv openTimesCSV [interactionTimesCSV]
+// Usage: node bench/desktop-report.mjs path.csv openTimesCSV [interactionTimesCSV] [lastActionTimesCSV]
 // Times are Date.now() immediately before the Computer Use click or scroll.
+// Supply one last action per opening to measure the still-open panel after interaction.
 import { readFileSync } from 'node:fs';
-const [path, times, actions] = process.argv.slice(2);
+const [path, times, actions, lastActions] = process.argv.slice(2);
 const map = new Map();
 for (const row of readFileSync(path, 'utf8').trim().split('\n').slice(1)) {
   const [time, id, role, bytes, cpu, energy] = row.split(',');
@@ -20,7 +21,7 @@ function work(start, end, key) {
     0,
   );
 }
-function measure(t, open) {
+function measure(t, open, lastAction) {
   const segment = (a, b) => samples.filter((p) => p.time >= t + a && p.time < t + b);
   const baseline = segment(-1800, -400);
   const stable = segment(5500, 6500);
@@ -33,6 +34,12 @@ function measure(t, open) {
   const out = { epoch: t, cpuMs: round(work(start, end, 'cpu')), energyMJ: round(work(start, end, 'mJ')) };
   if (!open) return out;
   const after = med(stable.map((p) => p.mib));
+  if (lastAction !== undefined) {
+    const settled = samples.filter(p => p.time >= lastAction + 5500 && p.time < lastAction + 6500);
+    if (lastAction < t + 6500 || settled.length < 7)
+      throw Error('Invalid or incomplete post-interaction window at ' + lastAction);
+    out.settledDeltaMiB = round(med(settled.map(p => p.mib)) - before);
+  }
   const group = (list, role) =>
     med(list.map((p) => Object.values(p.processes).reduce((n, v) => n + (v.role === role ? v.mib : 0), 0)));
   const deltas = Object.fromEntries(
@@ -68,7 +75,11 @@ function measure(t, open) {
     deltaByRoleMiB: deltas,
   };
 }
-const trials = times.split(',').map((s) => measure(+s, true));
+const openings = times.split(',').map(Number);
+const ends = lastActions?.split(',').map(Number);
+if (ends && (ends.length !== openings.length || ends.some((t,i) => t + 6500 > openings[i+1] - 1800)))
+  throw Error('Expected one non-overlapping last action per opening');
+const trials = openings.map((t,i) => measure(t, true, ends?.[i]));
 const median = Object.fromEntries(
   Object.keys(trials[0])
     .filter((k) => k !== 'epoch' && typeof trials[0][k] === 'number')

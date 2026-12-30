@@ -169,16 +169,24 @@ function planGraph(list,showWork){
 }
 function graphSvg({list,step,positions,xs,bridges,showWork},start,end){
  const x=c=>xs.get(c.lane),y=i=>step*(i+.5);
- let lines='',nodes='';
+ let lines='',nodes='',stroke='',segments='';
  if(real&&showWork&&positions.has(current().id)){
    const tip=y(positions.get(current().id))-10;
    lines+=`<path d="M24 0V${tip}" stroke="var(--soft)" stroke-dasharray="4 3" stroke-width="1.8"/>`;
+ }
+ // Consecutive edges of one colour can share a path. Flush on a colour
+ // change to preserve the paint order at merges and crossing branches.
+ function flush(){
+   if(segments)lines+=`<path d="${segments}" class="${stroke}" stroke="var(--line)" fill="none" stroke-width="2.25"/>`;
+   segments='';
  }
  function edge(i,j,k){
    const c=list[i],parent=list[j],a=x(c),b=y(i),d=x(parent),e=y(j);
    const near=k||real?b+step:e;
    const p=a===d?`M${a} ${b}V${e}`:`M${a} ${b}V${near-step} C${a} ${near-step*.42} ${d} ${near-step*.58} ${d} ${near}V${e}`;
-   lines+=`<path d="${p}" class="${tagColor(k?parent.id:c.id)}" stroke="var(--line)" fill="none" stroke-width="2.25"/>`;
+   const color=tagColor(k?parent.id:c.id);
+   if(color!==stroke){flush();stroke=color}
+   segments+=p;
  }
  for(const {i,j,k} of bridges)if(Math.min(i,j)<end&&Math.max(i,j)>=start)edge(i,j,k);
  for(let i=Math.max(0,start-1);i<Math.min(list.length,end+1);i++){
@@ -189,10 +197,11 @@ function graphSvg({list,step,positions,xs,bridges,showWork},start,end){
    });
    if(i<start||i>=end)continue;
    const a=x(c),b=y(i),head=c.id===current().id,merge=c.parents.length>1;
-   nodes+=`<g class="${tagColor(c.id)}" transform="translate(${a},${b})">
-    ${head?'<circle r="8" fill="var(--paper)" stroke="var(--line)" stroke-width="1.8"/>':''}
-    <circle r="${merge?4.3:5.5}" stroke="${merge?'var(--line)':'var(--paper)'}" stroke-width="${merge?2.5:1.5}" fill="${merge?'var(--paper)':'var(--line)'}"/></g>`;
+   const point=`<circle class="${tagColor(c.id)}" cx="${a}" cy="${b}"`;
+   if(head)nodes+=point+' r="8" fill="var(--paper)" stroke="var(--line)" stroke-width="1.8"/>';
+   nodes+=point+` r="${merge?4.3:5.5}" stroke="${merge?'var(--line)':'var(--paper)'}" stroke-width="${merge?2.5:1.5}" fill="${merge?'var(--paper)':'var(--line)'}"/>`;
  }
+ flush();
  const height=(end-start)*step;
  return `<svg class="dag" width="112" height="${height}" viewBox="0 ${start*step} 112 ${height}" aria-hidden="true">${lines+nodes}</svg>`;
 }
@@ -349,7 +358,7 @@ function bindFiles(){
  fileObserver=new ResizeObserver(draw);fileObserver.observe(pane);
  draw();
 }
-const syntaxTokens=/(\/\/.*$|'[^']*'|"[^"]*"|\b(?:import|from|type|return|const|let|export|function|new|if|true|false)\b|\b(?:string|number|SearchItem)\b|\b\w+(?=\()|\b\d+\b)/g;
+const syntaxTokens=/(\/\/[^\n]*|'[^'\n]*'|"[^"\n]*"|\b(?:import|from|type|return|const|let|export|function|new|if|true|false)\b|\b(?:string|number|SearchItem)\b|\b\w+(?=\()|\b\d+\b)/g;
 const tokenClass=t=>/^\/\//.test(t)?'comment':/^['"]/.test(t)?'str':/^(string|number|SearchItem|\d+)$/.test(t)?'type':/^(import|from|type|return|const|let|export|function|new|if|true|false)$/.test(t)?'kw':'fn';
 const nativeSyntax=typeof graphConnection!=='undefined' && typeof Highlight==='function' &&
  typeof StaticRange==='function' && typeof CSS!=='undefined' && !!CSS.highlights;
@@ -357,14 +366,14 @@ function syntax(text){
  if(text.length>2000||nativeSyntax)return h(text);
  return text.split(syntaxTokens).map((t,i)=>i%2?`<span class="${tokenClass(t)}">${h(t)}</span>`:h(t)).join('');
 }
-// Keep a single selectable text node per line. The highlight registry is
+// Keep a single selectable text node per run. The highlight registry is
 // shared by panels in one document. Remove only this viewport's ranges.
 function colorViewport(box){
  if(!nativeSyntax)return;
  const ranges=[];
  for(const code of box.querySelectorAll('code')){
    const node=code.firstChild;
-   if(!node||node.nodeType!==3||node.length>2000)continue;
+   if(!node||node.nodeType!==3||(node.length>2000&&!node.data.includes('\n')))continue;
    syntaxTokens.lastIndex=0;
    let match;
    while((match=syntaxTokens.exec(node.data))){
@@ -522,12 +531,12 @@ function redrawDetails(){
 function changePatchLayout(){
  const box=$('.patchBody');
  if(!box||!displayedFile)return;
- rememberScroll();
+ rememberScroll(box);
  for(const b of $$('.diffTitle .toggle button')){
    b.classList.toggle('pressed',ui.split===(b.dataset.do==='split'));
  }
- writeHTML(box,codeView(displayedFile));
- bindPatch();restoreScroll();
+ writeHTML(box,codeView(displayedFile,box.querySelector('.codearea')));
+ bindPatch();restoreScroll(box);
 }
 function redrawPatch(f){
  if(!f||displayedFile!==f||!$('.diff'))return;

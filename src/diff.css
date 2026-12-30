@@ -110,6 +110,7 @@
   font-size: 11.5px;
   white-space: pre;
   padding-left: 5px;
+  text-align: right;
   justify-content: flex-end;
   min-width: 97px;
 }
@@ -123,6 +124,7 @@
 }
 .added .numbers::after { content: '+'; color: var(--plus); }
 .removed .numbers::after { content: '−'; color: var(--minus); }
+.line .numbers[data-signs]::after { content: attr(data-signs); }
 .patchBody { display: contents; }
 .line code {
   flex: 1;

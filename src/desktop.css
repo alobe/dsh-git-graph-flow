@@ -1,16 +1,17 @@
 :host{display:block;min-width:0;min-height:0;flex:1;width:100%;height:100%;container:gitgraph / size}
-.ggSurface{width:100%;height:100%;position:relative;overflow:clip;contain:layout;letter-spacing:normal;text-align:left;font-weight:400;white-space:normal;line-height:1.5;cursor:default;user-select:text}
+.ggSurface{width:100%;height:100%;position:relative;overflow:clip;contain:strict;letter-spacing:normal;text-align:left;font-weight:400;white-space:normal;line-height:1.5;cursor:default;user-select:text}
 .ggSurface #app{height:100%}
-.ggSurface:has(#app:empty){background:transparent}
+.ggSurface #log,.ggSurface .codearea{contain:layout paint}
 /* Do not overlap the history scroller with a translucent panel. */
 .ggSurface .inspector{box-shadow:none;z-index:auto}
 .ggSurface .handle{top:0}
 .ggSurface .handle:after{margin-top:1px}
-.ggSurface #log[data-rest]{overflow:hidden;position:relative;padding-right:var(--track)}
-.ggSurface #log[data-rest]::after{
+.ggSurface :is(#log,.codearea)[data-rest]{overflow:hidden;position:relative;padding-right:var(--track)}
+.ggSurface :is(#log,.codearea)[data-rest]::after{
  content:"";position:absolute;right:2px;top:var(--pos);height:var(--thumb);
  width:max(0px,calc(var(--track) - 4px));border-radius:6px;background:var(--border);
 }
+.ggSurface .codearea[data-rest]::after{background:var(--muted);opacity:.65}
 .ggSurface #menu{position:absolute;z-index:30}
 .ggSurface #menu[hidden]{display:none}
 .ggSurface #tooltip,.ggSurface #toast,.ggSurface .drawer .sidebar,.ggSurface .curtain,.ggSurface[data-busy]::after{position:absolute}
@@ -21,6 +22,8 @@
 
 /* Only overflowing panes need sticky gutters. */
 .ggSurface .half:not([data-pan]) .numbers,.ggSurface .wrapped .numbers{position:static}
+/* Keep scrollLeft and native selection, without rasterizing two idle wide layers. */
+.ggSurface .half[data-rest]:not(:focus-visible){overflow-x:hidden}
 .ggSurface code::highlight(dshgg-kw){color:var(--kw)}
 .ggSurface code::highlight(dshgg-str){color:var(--str)}
 .ggSurface code::highlight(dshgg-fn){color:var(--fn)}

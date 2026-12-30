@@ -5,6 +5,9 @@ import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 const root = resolve(process.argv[2] || '.');
+// Select the desktop markup path without pretending to measure browser layout,
+// accessibility, highlighting or compositor work. Measure those in DSH.
+const native = process.env.DSH_BENCH_NATIVE === '1';
 const src = (name) => readFileSync(resolve(root, 'src', name + '.js'), 'utf8');
 const api = vm.runInNewContext(
   'const real=true;\n' +
@@ -15,16 +18,30 @@ updateGraph({name:'bench',branch:'main',branches:{main:sample[0].id},tags:{},rem
 ui.selection=sample[0].id;ui.split=true;
 const large=Array.from({length:5600},(_,i)=>({op:i<2800?'-':'+',a:i<2800?i+1:null,b:i<2800?null:i-2799,text:'export const value'+i+' = compute('+i+', "scroll", true);'}));
 const file={lines:large,range:'@@ -1,2800 +1,2800 @@'};
+const packed = desktopMarkup && readPatch(file.range+'\\n'+large.map(l=>l.op+l.text+'\\n').join(''));
+const plan = desktopMarkup && patchPlan(packed,true);
 ({
   diff:()=>codeView(file),
   coldDiff:()=>codeView({...file,lines:large.slice()}),
+  ...(desktopMarkup ? {
+    splitMarkup:()=>codeView({lines:packed,range:file.range}),
+    scrollMarkup:i=>{
+      const start = 444 + (i*71)%2200;
+      const window = {...plan,split:true,wrapped:false,virtual:true,start,end:start+12};
+      return sliceRows(window,0)+sliceRows(window,1);
+    },
+  } : {}),
   graph:()=>historyBody(),
   coldGraph:()=>{commits=sample.map(c=>({...c}));return historyBody()},
   search:(i)=>{ui.query='viewport '+i%10;return historyBody()},
   uniqueSearch:(i)=>{ui.query='viewport '+(100+i);return historyBody()},
 })
 `,
-  { window: { innerWidth: 1440 }, innerWidth: 1440, innerHeight: 900, console },
+  {
+    window: { innerWidth: 1440 }, innerWidth: 1440, innerHeight: 900, console,
+    desktopMarkup: native,
+    ...(native ? {graphConnection:{}, Highlight:class {}, StaticRange:class {}, CSS:{highlights:new Map()}} : {}),
+  },
 );
 const meter = process.argv[3];
 const energy = () => BigInt(execFileSync(resolve(meter), { encoding: 'utf8' }).trim());
@@ -52,7 +69,7 @@ function measure(fn) {
     wallMs: median(times),
     cpuMs: median(cpu),
     bytes: Buffer.byteLength(sample),
-    rows: (sample.match(/data-row=|<li class="entry/g) || []).length,
+    [native ? 'blocks' : 'rows']: (sample.match(/data-row=|<li class="entry/g) || []).length,
   };
 }
 console.log(

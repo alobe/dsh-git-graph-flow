@@ -15,7 +15,7 @@ function canMountPanel(){
 }
 // Large native scroll areas retain offscreen raster tiles. Paint the resting
 // graph into its parent. Keep the actual scrollTop, hit targets and gutter.
-function historyScroller(listen) {
+function historyScroller(listen, delay = 1600) {
   if (matchMedia('(pointer:coarse)').matches) return {};
   let current, timer;
   function release() {
@@ -46,7 +46,7 @@ function historyScroller(listen) {
     function idle() {
       if (current !== log) return;
       clearTimeout(timer);
-      timer = setTimeout(park,1600);
+      timer = setTimeout(park,delay);
     }
     function wake() {
       log.removeEventListener('wheel',firstWheel);
@@ -115,6 +115,41 @@ function historyScroller(listen) {
   listen(window,'pointercancel',() => current?.finishDrag(),true);
   return {bind,release};
 }
+// Park extra horizontal scrollers on desktop. A real pan wakes its
+// own side for the gesture. The first event may be non-cancelable.
+function parkColumns(panes) {
+  if (!panes.length || matchMedia('(any-pointer:coarse)').matches) return;
+  const cleanup = panes.map(pane => {
+    let timer;
+    function park() {
+      pane.toggleAttribute('data-rest', true);
+      pane.addEventListener('wheel', start, {passive:false});
+    }
+    function idle() {
+      if (pane.hasAttribute('data-rest')) return;
+      clearTimeout(timer);
+      timer = setTimeout(park, 600);
+    }
+    function start(e) {
+      if (e.ctrlKey || e.defaultPrevented || !pane.hasAttribute('data-pan') || pane.matches(':focus-visible')) return;
+      const dx = e.deltaX || (e.shiftKey ? e.deltaY : 0);
+      if (!dx || (!e.shiftKey && Math.abs(dx) < Math.abs(e.deltaY))) return;
+      pane.removeEventListener('wheel', start);
+      pane.removeAttribute('data-rest');
+      if (e.cancelable) e.preventDefault();
+      pane.scrollLeft += dx * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? pane.clientWidth : 1);
+      idle();
+    }
+    pane.addEventListener('scroll', idle, {passive:true});
+    park();
+    return () => {
+      clearTimeout(timer);
+      pane.removeEventListener('wheel', start);
+      pane.removeEventListener('scroll', idle);
+    };
+  });
+  return () => cleanup.forEach(stop => stop());
+}
 // One immutable sheet per DSH window. No repository data or panel DOM is shared.
 let panelSheet;
 function applyPanelStyle(shadow,scope){
@@ -167,13 +202,17 @@ function mountPanel(host,connection){
    resized?.(host.clientWidth,host.clientHeight);
  });
  const lists=historyScroller(listen);
+ const code=historyScroller(listen,500);
  connection.bindList=lists.bind;
+ connection.codeScroller=code;
+ connection.parkColumns=parkColumns;
  const destroy=runPanel(viewDocument,viewWindow,host.clientWidth,host.clientHeight,connection);
  observer.observe(host);
  listen(document,'pointerdown',e=>{if(!e.composedPath().includes(host))destroy.closeMenu()},true);
  return ()=>{
    abort.abort();
    lists.release?.();
+   code.release?.();
    observer.disconnect();
    destroy.release();
    connection.port.close();

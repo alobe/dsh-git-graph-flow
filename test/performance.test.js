@@ -78,3 +78,28 @@ test('hash and message search agrees with full-string matching across the space'
     );
   }
 });
+
+test('crossing the native panel boundary shares the click budget, focus still checks on return', async () => {
+  const events = {};
+  const on = (name,fn) => { events[name] = fn };
+  let now = 0, reads = 0;
+  runInNewContext(src('live') + '\n' + src('repos') +
+    '\nsnapshot={token:"ok"}; lastCheck=0; connectHost();', {
+    graphConnection: {
+      initial: {visible:true, hasView:true}, port: {},
+      request: async ({action}) => { assert.equal(action,'check'); reads++; return 'ok' },
+    },
+    performance: {now:()=>now}, matchMedia:()=>({matches:false}),
+    document: {addEventListener:on,documentElement:{addEventListener:on}},
+    window: {addEventListener:on}, dialog:{addEventListener(){}}, root:{clientWidth:900},
+  });
+  now = 3000;
+  await events.pointerenter();
+  assert.equal(reads,0);
+  await events.focus();
+  assert.equal(reads,1);
+  now += 15000;
+  await events.pointerenter();
+  await events.pointerdown({target:{closest:()=>null}});
+  assert.equal(reads,2);
+});

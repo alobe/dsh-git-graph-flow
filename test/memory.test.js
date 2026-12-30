@@ -383,3 +383,50 @@ test('native syntax ranges belong only to the visible lines of their own panel',
   other();
   assert.equal(highlights.size,0);
 });
+
+const desktopDiff = () => model('({readPatch,patchPlan,sliceRows,codeView,ui,colorViewport,highlights:CSS.highlights})', {
+  graphConnection: {}, CSS: {highlights: new Map()}, Highlight: class extends Set {},
+  StaticRange: class {constructor(init){Object.assign(this,init)}},
+});
+
+test('native fixed rows group only like operations, including blank lines and uneven pairs', () => {
+  const {readPatch,patchPlan,sliceRows} = desktopDiff();
+  const lines = readPatch('@@ -9999,4 +201,2 @@\n-<x>\n-\n-a\n-b\n+z\n+y\n@@ -10050,2 +300,2 @@\n c\n d\n');
+  const plan = patchPlan(lines,true);
+  const slice = {...plan, virtual:true, start:0, end:plan.rows.length, split:true};
+  const left = sliceRows(slice,0), right = sliceRows(slice,1);
+  assert.match(left,/旧行 9999 至 10002 删除/);
+  assert.match(left,/9999\n10000\n10001\n10002<\/div><code>&lt;x&gt;\n\na\nb<\/code>/);
+  assert.match(left,/data-signs="−&#10;−&#10;−&#10;−"/);
+  assert.match(right,/新行 201 至 202 新增/);
+  assert.match(right,/line blank" data-row="2" style="height:44px"/);
+  for (const pane of [left,right]) assert.match(pane,/class="hunk" data-row="4"/);
+  const wrapped = sliceRows({...slice,wrapped:true},0);
+  assert.equal(wrapped.match(/data-row=/g).length, 2*plan.rows.length);
+  assert.doesNotMatch(wrapped,/data-signs=/);
+});
+
+test('deep layout changes mount the matching diff window on the first draw', () => {
+  const {readPatch,codeView,ui} = desktopDiff();
+  const block = (op) => Array.from({length:2800},(_,i)=>op+'value'+i+'\n').join('');
+  const lines = readPatch('@@ -1,2800 +1,2800 @@\n'+block('-')+block('+'));
+  for(const split of [true,false]){
+    ui.split=split;
+    const html=codeView({lines,range:lines.range},{anchor:2800+447});
+    assert.match(html,/value447\nvalue448/);
+    assert.doesNotMatch(html,/value0\n/);
+    assert.ok(html.includes('padding-top:'+((split?442:3242)*22)+'px'));
+    assert.equal(html.match(/<code>/g).length, split?2:1);
+  }
+});
+
+test('multiline syntax keeps comments and unmatched quotes local to one line', () => {
+  const {colorViewport,highlights} = desktopDiff();
+  const data='// one\n"unfinished\nconst value = "🐳"\n// two\n'+('a'.repeat(120)+'\n').repeat(18);
+  const clear=colorViewport({querySelectorAll:()=>[{firstChild:{nodeType:3,data,length:data.length}}]});
+  for(const [name,expected] of Object.entries({comment:['// one','// two'],kw:['const'],str:['"🐳"']})){
+    assert.deepEqual(Array.from(highlights.get('dshgg-'+name),r=>data.slice(r.startOffset,r.endOffset)),expected);
+  }
+  clear();
+  assert.equal(highlights.size,0);
+});

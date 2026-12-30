@@ -116,7 +116,7 @@ window.__ModuleLoader__.load({
         else event.currentTarget.contentWindow.postMessage(initial,'*',[port2]);
         if(resume)port1.postMessage({resume});
       }
-      React.useEffect(()=>{
+      (React.useLayoutEffect||React.useEffect)(()=>{
         if(!native||parked||!host.current)return;
         connect();
         return disconnect;

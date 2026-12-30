@@ -1,6 +1,6 @@
 # Git Graph for DeepSeek Harness
 
-**本地插件 v0.1.24** · 面向 DeepSeek Harness 0.3.0-rc.5，使用本机 Git。插件会实际更改仓库，只在信任的项目中操作。运行 `npm run build` 后可离线打开 `index.html` 体验示例仓库。多仓库功能需要在 DSH 中验证。
+**本地插件 v0.1.30** · 面向 DeepSeek Harness 0.3.0-rc.5，使用本机 Git。插件会实际更改仓库，只在信任的项目中操作。运行 `npm run build` 后可离线打开 `index.html` 体验示例仓库。多仓库功能需要在 DSH 中验证。
 
 ## 安装与打开
 
@@ -10,7 +10,7 @@
 npm test
 mkdir -p dist
 npm pack --pack-destination dist
-dsh plugin --profile desktop add -w "$PWD/dist/dsh-git-graph-flow-0.1.24.tgz" --offline --ignore-scripts
+dsh plugin --profile desktop add -w "$PWD/dist/dsh-git-graph-flow-0.1.30.tgz" --offline --ignore-scripts
 ```
 
 macOS 未配置 dsh 命令时，可将上面的 `dsh` 替换为 `"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh"`。使用 Web 版则将 `desktop` 改为 `web`。安装在对应配置中登记本地包，请保留安装时使用的 tgz。卸载可用 `dsh plugin --profile desktop remove -w dsh-git-graph-flow`。
@@ -37,7 +37,7 @@ macOS 未配置 dsh 命令时，可将上面的 `dsh` 替换为 `"/Applications/
 - 仅在 DSH 已登记的本机工作区内选择仓库，暂不支持裸仓库和跨设备仓库。
 - 搜索已加载的提交，每次增加 200 条，主历史窗口上限 3000 条。较早的分支、标签和 HEAD 可以单独补载。合并提交的 Diff 默认对第一父提交。暂存按文件进行，重命名显示为删除和新增。文本预览上限 1 MiB 或 6000 行。
 - 顶部切换菜单也列出仅在 origin 上存在的分支，确认后创建同名本地分支并设置跟踪。远端操作面向 origin 同名分支。拉取只允许快进，推送需手动确认，认证使用本机 Git 的配置。没有自动推送、强推或自动删除来源分支。
-- 静置时不轮询。切回标签、重新聚焦或移入面板时检查外部变更，连续事件在 2 秒内合并。面板内点击时最多每 15 秒补查一次。检测到变化会提示刷新，静置阅读期间可手动刷新。写入前再次核对状态，插件内部按仓库串行控制写入。外部 Git 进程仍可并发操作。扫描深度、收藏、最近使用和各工作区上次选择的子目录保存在本机。提交草稿、Git Flow 配置和定位记录仅在当前标签内保留。
+- 静置时不轮询。切回标签或重新聚焦时检查外部变更，连续事件在 2 秒内合并。鼠标移入桌面面板和面板内点击共用 15 秒的补查间隔。检测到变化会提示刷新，静置阅读期间可手动刷新。写入前再次核对状态，插件内部按仓库串行控制写入。外部 Git 进程仍可并发操作。扫描深度、收藏、最近使用和各工作区上次选择的子目录保存在本机。提交草稿、Git Flow 配置和定位记录仅在当前标签内保留。
 - 界面没有注册快捷键。DSH 自己的窗口与侧栏控制由宿主管理。
 
 ### 性能与交互

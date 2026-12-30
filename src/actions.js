@@ -103,24 +103,25 @@ function storePosition(el,sel,key){
  scrolls.set(key,[el.scrollLeft,el.scrollTop,code?el.anchor:null,code?el.lineOffset||0:0]);
  if(scrolls.size>600)scrolls.delete(scrolls.keys().next().value);
 }
-function rememberScroll(){
+function rememberScroll(scope=document){
  if(!displayed)return;
  for(const [sel,key] of scrollAreas(displayed)){
-   const el=$(sel);if(!el?.clientHeight)continue;
+   const el=scope.querySelector(sel);if(!el?.clientHeight)continue;
    storePosition(el,sel,key);
  }
 }
-function restoreScroll(){
+function restoreScroll(scope=document){
  displayed=view();
  for(const [sel,key] of scrollAreas(displayed)){
-   const el=$(sel);if(!el||!el.clientHeight)continue;
+   const el=scope.querySelector(sel);if(!el||!el.clientHeight)continue;
    const [x,y,anchor,offset]=scrolls.get(key)||[0,0];
-   if(el.restoreLine)el.restoreLine(anchor,y,offset);
-   else el.scrollTop=y;
-   el.scrollLeft=x;
+   if(el.restoreLine){
+     if(anchor!=null||y||el.scrollTop)el.restoreLine(anchor,y,offset);
+   }else if(el.scrollTop!==y)el.scrollTop=y;
+   if(el.scrollLeft!==x)el.scrollLeft=x;
    el.onscrollend=()=>{if(el.isConnected&&el.clientHeight)storePosition(el,sel,key)};
  }
- syncArrows();
+ if(scope===document)syncArrows();
 }
 function syncArrows(){
  for(const [a,items] of [['previous',trail],['next',forward]]){const b=$('[data-do="'+a+'"]');if(b)b.disabled=!items.length}

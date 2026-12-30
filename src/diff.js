@@ -184,6 +184,7 @@ function rowAnchor(rows, i) {
   if (!rows.data) return (rows[i][0] || rows[i][1]).index;
   return rows.left ? (rows.left[i] || rows.right[i]) - 1 : i;
 }
+/*__DIFF_PANEL__*/
 // Keep Git line identities across unified, split and wrapped views.
 const layouts = new WeakMap();
 function layoutPatch(lines, split) {
@@ -256,28 +257,50 @@ function gutterText(l, side, split) {
   if (split) return String((side ? l.b : l.a) || '');
   return String(l.a || '') + ' ' + String(l.b || '').padStart(5);
 }
-function patchCell(l, side, i, split) {
-  const meta = ' data-row="' + i + '"' + (l ? ' data-line="' + l.index + '"' : '');
+function patchCell(l, side, i, split, run) {
+  const count = run?.length || 1;
+  const meta = ' data-row="' + i + '"' + (count > 1
+    ? ' style="height:' + count * rowHeight + 'px"'
+    : l ? ' data-line="' + l.index + '"' : '');
   if (!l) return '<div class="line blank"' + meta + '></div>';
   if (l.marker) return '<div class="hunk"' + meta + '>' + h(l.text) + '</div>';
-  const op = l.op === '+' ? 'added' : l.op === '-' ? 'removed' : '';
-  return (
-    '<div class="line ' +
-    op +
-    '"' +
-    meta +
-    '><div class="numbers" role="img" aria-label="' +
-    (l.a && side !== 1 ? '旧行 ' + l.a : '') +
-    (l.b && (!split || side === 1) ? ' 新行 ' + l.b : '') +
-    (op === 'added' ? ' 新增' : op === 'removed' ? ' 删除' : '') + '">' +
-    gutterText(l, side, split) +
-    '</div><code>' +
-    syntax(l.text) +
-    '</code></div>'
-  );
+  const added = l.op === '+', removed = l.op === '-';
+  const last = run?.at(-1);
+  const label = (l.a && side !== 1 ? '旧行 ' + l.a + (last ? ' 至 ' + last.a : '') : '') +
+    (l.b && (!split || side === 1) ? ' 新行 ' + l.b + (last ? ' 至 ' + last.b : '') : '') +
+    (added ? ' 新增' : removed ? ' 删除' : '');
+  const signs = run && (added || removed)
+    ? ' data-signs="' + Array(count).fill(added ? '+' : '−').join('&#10;') + '"' : '';
+  const numbers = run ? run.map(row => gutterText(row, side, split)).join('\n') : gutterText(l, side, split);
+  const code = run ? h(run.map(row => row.text).join('\n')) : syntax(l.text);
+  return '<div class="line ' + (added ? 'added' : removed ? 'removed' : '') + '"' + meta +
+    '><div class="numbers" role="img" aria-label="' + label + '"' + signs + '>' +
+    numbers + '</div><code>' + code + '</code></div>';
+}
+// A fixed-height run has one sticky gutter and one selectable text node.
+// Keep hunk headers, very long lines and wrapped row pairs independent.
+function fixedRows({ rows, start, end, split }, side) {
+  let out = '', i = start;
+  let item = rowItem(rows, i, side);
+  while (i < end) {
+    const first = item, from = i;
+    let run;
+    item = ++i < end ? rowItem(rows, i, side) : undefined;
+    if (!first || (!first.marker && first.text.length <= 2000)) {
+      while (i < end && i - from < 24 && first?.op === item?.op &&
+             (!item || (!item.marker && item.text.length <= 2000))) {
+        (run ??= [first]).push(item);
+        item = ++i < end ? rowItem(rows, i, side) : undefined;
+      }
+    }
+    out += patchCell(first, side, from, split, run);
+  }
+  return out;
 }
 function sliceRows(model, side) {
   const { start, end, rows, split, wrapped } = model;
+  if (model.virtual && !wrapped && typeof nativeSyntax !== 'undefined' && nativeSyntax)
+    return fixedRows(model, side);
   let out = '';
   for (let i = start; i < end; i++) {
     out += patchCell(rowItem(rows, i, side), side, i, split);
@@ -286,7 +309,7 @@ function sliceRows(model, side) {
   return out;
 }
 let nextPatch;
-function codeView(f) {
+function codeView(f, previous) {
   if (real && !f.lines) return patchBody(f);
   const split = ui.split && !compact(),
     lines = diffLines(f),
@@ -309,9 +332,16 @@ function codeView(f) {
   const height = typeof innerHeight === 'number' ? innerHeight : 900;
   const docked = ui.page === 'graph' && !ui.expanded && !ui.focusCode;
   const viewport = docked ? Math.min(520, Math.max(265, height * 0.35)) - 118 : height - 110;
-  const end = Math.min(rows.length, Math.max(8, Math.ceil(viewport / rowHeight) + 3));
-  const virtual = rows.length > end;
-  const model = (nextPatch = { ...plan, wrapped, split, start: 0, end, range, virtual });
+  const count = Math.max(8, Math.ceil(viewport / rowHeight) + 3);
+  const virtual = rows.length > count;
+  // Map the original Git line before mounting, even when the new side
+  // maps to a much earlier row. Avoid drawing row zero just to discard it.
+  const line = previous?.anchor;
+  const target = !wrapped && virtual && line != null && line < lines.length
+    ? (plan.byLine ? plan.byLine[line] : line) : 0;
+  const start = Math.max(0, Math.min(target, rows.length - count) - 5);
+  const end = Math.min(rows.length, target + count);
+  const model = (nextPatch = { ...plan, wrapped, split, start, end, target, range, virtual });
   const sides = split ? ['旧版', '新版'] : ['代码'];
   const content = wrapped
     ? sliceRows(model, 0)
@@ -360,7 +390,7 @@ function codeView(f) {
     '" data-parts="' +
     starts.join(',') +
     '" tabindex="0" role="region" aria-label="代码差异">' +
-    '<div class="codeLines" style="padding-bottom:' +
+    '<div class="codeLines" style="padding-top:' + start * rowHeight + 'px;padding-bottom:' +
     (rows.length - end) * rowHeight +
     'px">' +
     content +
@@ -418,7 +448,8 @@ function bindPatch() {
     lastPart = -1,
     oldWidth = 0,
     oldHeight = 0;
-  let clearColors = colorViewport(box);
+  if (model.target) area.scrollTop = model.target * rowHeight;
+  let clearColors;
   function paint(first, last, resize) {
     const change =
       virtual && ((model.start > 0 && first < model.start + 3) || (model.end < n && last >= model.end - 2));
@@ -430,8 +461,9 @@ function bindPatch() {
       // only a small margin on either side of its destination.
       const forward = first > model.start + 2;
       const jump = first >= model.end || last < model.start;
-      model.start = Math.max(0, first - (forward || jump ? 5 : 10));
-      model.end = Math.min(n, last + (forward && !jump ? 11 : 6));
+      const margin = jump && !wrapped ? 3 : 5;
+      model.start = Math.max(0, first - (forward || jump ? margin : 10));
+      model.end = Math.min(n, last + (forward && !jump ? 11 : margin + 1));
       if (wrapped) writeHTML(box, sliceRows(model, 0));
       else
         halves.forEach((pane, j) => {
@@ -458,6 +490,7 @@ function bindPatch() {
     }
     const text = first + 1 + '–' + (last + 1) + ' / ' + n;
     if (badge.textContent !== text) badge.textContent = text;
+    if (resize || area.hasAttribute('data-rest')) area.updateRail?.();
     // Preserve the new side's identity on unified → split → unified round trips.
     if (anchorRow(area.anchor) !== first) area.anchor = rowAnchor(rows, first);
     area.lineOffset = top - metrics.top(first);
@@ -535,8 +568,17 @@ function bindPatch() {
   area.addEventListener('scroll', () => update(), { passive: true });
   const observer = new ResizeObserver(size);
   observer.observe(area);
-  stopPatchObserver = () => {observer.disconnect();clearColors?.()};
+  const desktop = virtual && typeof graphConnection !== 'undefined' ? graphConnection : undefined;
+  const releaseColumns = desktop?.parkColumns?.(halves);
+  stopPatchObserver = () => {
+    observer.disconnect();
+    desktop?.codeScroller?.release?.();
+    releaseColumns?.();
+    clearColors?.();
+  };
   size();
+  clearColors ??= colorViewport(box);
+  if (!wrapped) desktop?.codeScroller?.bind?.(area);
 }
 function jumpChunk(button) {
   $('.codearea')?.jump?.(+button.dataset.target);

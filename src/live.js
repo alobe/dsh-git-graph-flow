@@ -182,7 +182,9 @@ function connectHost() {
     // No timer or watcher per mounted panel. Use real return and interaction events.
     document.addEventListener('visibilitychange', () => checkChanges(true));
     window.addEventListener('focus', () => checkChanges(true));
-    document.documentElement.addEventListener('pointerenter', () => checkChanges(true));
+    // In a native tab this is the panel boundary. Moving between DSH and
+    // the diff is ordinary interaction, not a return to the application.
+    document.documentElement.addEventListener('pointerenter', () => checkChanges(typeof graphConnection === 'undefined'));
     document.addEventListener(
       'pointerdown',
       (e) => {

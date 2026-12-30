@@ -295,3 +295,45 @@ test('a window reuses its parsed panel styles without retaining prior scopes', (
   assert.equal(first.adoptedStyleSheets[0],second.adoptedStyleSheets[0]);
   assert.deepEqual(second.nodes,['second']);
 });
+
+test('idle horizontal layers preserve vertical wheels, first pan, peer position and disposal', () => {
+  const src = readFileSync(new URL('../src/desktop.js', import.meta.url),'utf8');
+  let timer;
+  const install = runInNewContext(src+'\nparkColumns',{
+    matchMedia:()=>({matches:false}), setTimeout:fn=>(timer=fn), clearTimeout:()=>{timer=null}
+  });
+  function column(){
+    const attrs=new Set(['data-pan']), events=new Map();
+    return {
+      attrs, events, matches:()=>false, scrollLeft:100, clientWidth:300,
+      addEventListener:(key,fn)=>events.set(key,fn), removeEventListener:key=>events.delete(key),
+      toggleAttribute:key=>attrs.add(key), removeAttribute:key=>attrs.delete(key), hasAttribute:key=>attrs.has(key)
+    };
+  }
+  const left=column(), right=column(), cleanup=install([left,right]);
+  let prevented=0;
+  const wheel=(deltaX,deltaY,extra={})=>right.events.get('wheel')?.({
+    deltaX,deltaY,cancelable:true,...extra,preventDefault:()=>prevented++
+  });
+  wheel(1,30);
+  wheel(5,0,{ctrlKey:true});
+  assert.equal(prevented,0);
+  wheel(35,0);
+  assert.equal(prevented,1);
+  assert.equal(right.scrollLeft,135);
+  assert.equal(left.scrollLeft,100);
+  assert.ok(!right.events.has('wheel'));
+  assert.ok(left.attrs.has('data-rest'));
+  right.events.get('scroll')();
+  timer();
+  assert.ok(right.attrs.has('data-rest'));
+  wheel(0,-2,{shiftKey:true,deltaMode:1});
+  assert.equal(right.scrollLeft,103);
+  timer();
+  wheel(1,0,{deltaMode:2,cancelable:false});
+  assert.equal(right.scrollLeft,403);
+  assert.equal(prevented,2);
+  cleanup();
+  assert.equal(timer,null);
+  assert.equal(right.events.size+left.events.size,0);
+});
