@@ -1,0 +1,233 @@
+.repoFinder {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  width: min(460px, 100%);
+  height: min(520px, 100%);
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+#app.repoWelcome {
+  padding: 10px;
+  background: var(--shade);
+}
+.repoFinder.standalone {
+  width: min(560px, 100%);
+  height: min(640px, 100%);
+  box-shadow: none;
+}
+.repoFinder.floating {
+  position: absolute;
+  z-index: 34;
+  width: min(460px, calc(100% - 12px));
+  height: min(520px, calc(100% - 76px));
+  box-shadow: 0 4px 12px #0002;
+}
+.repoHeading,
+.repoSearch,
+.repoGroup,
+.repoRow,
+.repoControls,
+.repoMeta,
+.repoBranch,
+.repoControls label {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.repoHeading {
+  flex: none;
+  padding: 10px 12px 9px 16px;
+  gap: 9px;
+  color: var(--accentInk);
+}
+.repoHeading h2 {
+  font-size: 14px;
+}
+.repoSearch {
+  flex: none;
+  margin: 0 12px 8px;
+  height: 34px;
+  gap: 8px;
+  border-radius: 7px;
+  padding: 0 10px;
+  background: var(--shade);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.repoSearch:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--selected);
+}
+.repoQuery {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+}
+.repoResults {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  flex: 1;
+  scrollbar-width: thin;
+  padding: 0 7px 6px;
+}
+.repoGroup,
+.repoSection {
+  min-height: 32px;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 4px 0 1px;
+}
+.repoGroup {
+  gap: 6px;
+  justify-content: space-between;
+}
+.repoSection {
+  padding: 8px 10px 4px;
+}
+.repoFold {
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  font-weight: 600;
+}
+.repoFold small,
+.repoType {
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--badge);
+}
+.repoScanOne,
+.repoMore {
+  font-size: 12px;
+  color: var(--accentInk);
+  gap: 4px;
+}
+.repoMore {
+  width: 100%;
+}
+.repoRow {
+  border-radius: 7px;
+  padding-right: 6px;
+}
+.repoRow:hover {
+  background: var(--hover);
+}
+.repoRow.active {
+  background: var(--selected);
+  color: var(--accentInk);
+}
+.repoRow.active strong,
+.repoRow.active small {
+  color: inherit;
+}
+.repoChoice {
+  flex: 1;
+  gap: 9px;
+  min-width: 0;
+  text-align: left;
+  padding: 6px 7px 6px 12px;
+  min-height: 48px;
+  justify-content: start;
+}
+.repoChoice:hover {
+  background: none;
+}
+.repoDesc {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.repoDesc strong {
+  font-size: 13px;
+}
+.repoDesc small {
+  font-size: 11.5px;
+  font-weight: 400;
+}
+.repoMeta {
+  max-width: 40%;
+  gap: 6px;
+}
+.repoMeta:empty {
+  display: none;
+}
+.repoBranch {
+  font-size: 12px;
+  gap: 4px;
+  color: var(--muted);
+}
+.repoStar {
+  color: var(--soft);
+}
+.repoStar[aria-pressed='true'] svg {
+  fill: var(--accentInk);
+  color: var(--accentInk);
+}
+.repoHint,
+.repoEmpty {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 8px 14px;
+  overflow-wrap: anywhere;
+}
+.repoHint {
+  flex: none;
+  max-height: 65px;
+  overflow: auto;
+  border-top: 1px solid var(--border);
+}
+.repoControls {
+  padding: 0 12px 11px;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.repoControls label {
+  gap: 5px;
+  color: var(--muted);
+}
+.repoControls .repoDepth {
+  width: auto;
+  background: var(--shade);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 4px;
+}
+.repoControls button {
+  min-height: 30px;
+}
+@media (max-width: 405px) {
+  .repoControls {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .repoControls button {
+    padding-inline: 6px;
+  }
+  .repoControls label {
+    font-size: 0;
+    gap: 0;
+  }
+  .repoControls .repoDepth {
+    font-size: 12px;
+  }
+  .repoType,
+  .repoFold small {
+    display: none;
+  }
+  .repoMeta {
+    max-width: 33%;
+  }
+}

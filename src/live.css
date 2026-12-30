@@ -1,0 +1,128 @@
+#app.welcome {
+  display: grid;
+  grid-template: 1fr / minmax(0, 1fr);
+  place-items: center;
+  padding: 18px;
+  overflow: auto;
+}
+.selectRepo {
+  width: min(390px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.selectRepo p,
+.empty p {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  white-space: pre-wrap;
+  text-align: center;
+}
+.selectRepo .outline {
+  width: 100%;
+  justify-content: start;
+  min-height: 38px;
+}
+.selectRepo .link {
+  margin-block: 10px;
+}
+[data-busy] #app,
+[data-busy] dialog {
+  pointer-events: none;
+}
+[data-busy] {
+  cursor: progress;
+}
+[data-busy]::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--accent);
+  z-index: 100;
+}
+.error {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.modalFoot small,
+.author,
+.badge,
+.authors,
+.repo,
+.workspaceBtn,
+.pair strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.modalFoot small,
+.author,
+.badge {
+  white-space: nowrap;
+}
+.author {
+  padding-right: 8px;
+}
+.authors,
+.repo {
+  max-width: 165px;
+}
+.workspaceBtn {
+  max-width: 45%;
+  padding-inline: 0;
+  gap: 0;
+}
+.older {
+  display: flex;
+  width: 100%;
+  padding: 12px;
+  justify-content: center;
+}
+.hunk {
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.codeLines .hunk {
+  height: 27px;
+}
+.badge {
+  max-width: 32%;
+}
+.msg > .badge:nth-child(n + 4) {
+  display: none;
+}
+.empty {
+  padding: 12px;
+}
+footer .ico {
+  min-height: 22px;
+}
+@media (max-width: 760px) {
+  .workspaceBtn {
+    max-width: 39%;
+  }
+  .badge {
+    max-width: 46%;
+  }
+  .msg > .badge:nth-child(n + 2) {
+    display: none;
+  }
+  .modalFoot small {
+    display: none;
+  }
+}
+@media (max-width: 425px) {
+  .msg .badge {
+    max-width: 90%;
+  }
+}
+.badge[data-ref]:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.wipLine::after {height:calc(var(--rh) / 2 - 9px)}

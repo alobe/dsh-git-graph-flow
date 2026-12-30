@@ -1,0 +1,49 @@
+{
+  "name": "dsh-git-graph-flow",
+  "version": "0.1.24",
+  "description": "DeepSeek Harness 右栏中的 Git 提交图谱、Diff、工作区、Stash 和 Git Flow",
+  "type": "module",
+  "private": true,
+  "main": "./host/index.js",
+  "exports": {
+    ".": "./host/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/client.js",
+    "host",
+    "cordis.patch.yml",
+    "src",
+    "build.mjs",
+    "test",
+    "bench/*.mjs",
+    "bench/*.c",
+    "QA.md"
+  ],
+  "dsh": {
+    "engines": {
+      "dsh": ">=0.3.0-rc.5 <0.4.0"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test test/*.test.js",
+    "prepack": "node build.mjs",
+    "bench": "node bench/measure.mjs && node bench/idle.mjs",
+    "bench:memory": "node bench/memory.mjs"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24"
+  }
+}
