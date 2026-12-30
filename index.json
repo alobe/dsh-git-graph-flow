@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "title": "Git Graph Flow",
+  "plugins": [
+    {
+      "name": "dsh-git-graph-flow",
+      "title": "Git Graph Flow",
+      "description": {
+        "en": "Review commits, files and side-by-side diffs in the right sidebar. Keep your place across repositories, stage and commit changes, manage stashes and use Git Flow.",
+        "zh": "在右侧栏浏览提交图谱、文件和分栏 Diff，切换仓库时保留查看位置。支持暂存、提交、Stash 和 Git Flow。"
+      },
+      "icon": "https://raw.githubusercontent.com/alobe/dsh-git-graph-flow/87323430fb68bfe42ab13d86eef3c461f2ddeca4/icon.svg",
+      "author": "alobe",
+      "homepage": "https://github.com/alobe/dsh-git-graph-flow#readme",
+      "repository": {
+        "url": "https://github.com/alobe/dsh-git-graph-flow"
+      },
+      "keywords": [
+        "dsh-plugin",
+        "deepseek-harness",
+        "git-graph",
+        "git-flow",
+        "diff",
+        "stash",
+        "multi-repo"
+      ],
+      "versions": [
+        {
+          "version": "0.1.31",
+          "publishTimestamp": 1798610239,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/alobe/dsh-git-graph-flow",
+            "commit": "87323430fb68bfe42ab13d86eef3c461f2ddeca4"
+          },
+          "engines": {
+            "dsh": ">=0.3.0-rc.5 <0.4.0"
+          }
+        }
+      ]
+    }
+  ]
+}
