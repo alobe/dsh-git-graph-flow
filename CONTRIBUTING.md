@@ -21,6 +21,13 @@ npm test
 
 `npm run build` 生成离线演示 `index.html` 和 DSH 客户端 `lib/client.js`。修改 `src/` 后重新构建，把发生变化的 `lib/client.js` 随源码一起提交。`index.html` 和打包生成的 `.tgz` 已由 Git 忽略。`npm test` 会先重新构建，再执行 [Node 测试](test/)。涉及 Git 的用例使用临时仓库和本地裸远端。
 
+### 验证安装与更新索引
+
+1. 运行 `npm pack --dry-run`，检查包内的 `LICENSE`、`cordis.patch.yml`、`host/`、`lib/client.js`、`locale/` 和 `icon.svg`。版本约束放在 `package.json` 顶层的 `engines.dsh`。
+2. 先提交准备分发的版本。在该提交上运行 `git show -s --format="%H %ct" HEAD`，取得完整提交哈希和以秒为单位的时间戳。
+3. 在下一次提交中更新根目录的 `index.json`。将新记录追加到 `versions`，保留旧版的提交哈希。新记录的 `version`、`engines.dsh` 与该版本清单一致，`source.commit` 和 `publishTimestamp` 使用上一步的值。
+4. 用 [DSH 官方校验器](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.5/packages/util/plugin-market-index/README.zh.md) 检查索引，再用独立的 DSH 配置测试固定版本的安装与卸载。
+
 ### 从哪里改
 
 | 任务 | 代码入口 |

@@ -2,56 +2,93 @@
 
 **Git Graph Flow** 是 DeepSeek Harness（DSH）的 Git 图谱插件。在右侧栏选中提交，就能浏览变更文件和代码差异。切到另一个仓库处理问题，再切回来，可以从上次看到的那一行继续。
 
-[快速开始](#快速开始) · [多仓库](#多仓库) · [日常操作](#日常操作) · [Git Flow](#git-flow) · [常见问题](#常见问题) · [参与开发](#参与开发)
+[安装到 DSH](#安装到-dsh) · [多仓库](#多仓库) · [日常操作](#日常操作) · [Git Flow](#git-flow) · [常见问题](#常见问题) · [参与开发](#参与开发) · [MIT 许可证](LICENSE)
 
 ![示例仓库 orbit-web 的提交图谱，下方同时显示所选提交的三个变更文件与 search.ts 的代码差异](https://raw.githubusercontent.com/alobe/dsh-git-graph-flow/main/docs/images/graph.png)
 
 *离线示例仓库* · [并排 Diff](https://github.com/alobe/dsh-git-graph-flow/blob/main/docs/images/diff-dark.png) · [工作区与暂存](https://github.com/alobe/dsh-git-graph-flow/blob/main/docs/images/work.png) · [Stash](https://github.com/alobe/dsh-git-graph-flow/blob/main/docs/images/stash.png) · [发布分支](https://github.com/alobe/dsh-git-graph-flow/blob/main/docs/images/flow.png)
 
-## 快速开始
+## 安装到 DSH
 
-### 先用示例仓库试试
+打开 DSH 侧栏的 **插件**，点 **添加插件**，粘贴下面的 Git 地址。也可以从按钮旁的下拉菜单选择「安装第三方插件」。
 
-准备 Git 2.39+、Node.js（22.x 从 22.19.0 起，或 24 及以上）和 npm。项目没有第三方运行时依赖，克隆后可直接构建。
+```text
+https://github.com/alobe/dsh-git-graph-flow.git
+```
+
+1. 核对仓库为 `alobe/dsh-git-graph-flow`，点「安装」。安装完成后按提示启用 **Git Graph Flow**。如果提示重启，请重启 DSH。
+2. 打开一个包含 Git 仓库的工作区，进入会话，点 **右侧栏 → 新标签页（＋）→ Git Graph**。
+3. 选中一条提交，再点变更文件查看 Diff。工作区包含多个项目时，点仓库名[选择或扫描仓库](#多仓库)。
+
+**运行要求**　DSH `>=0.3.0-rc.5 <0.4.0`，本机 Git 2.39+。仓库已包含构建好的客户端，无需手动克隆、打包或授权构建脚本。插件通过 GitHub 分发，请使用完整地址。只填包名会查询 npm。
+
+> 插件使用本机 Git 操作真实仓库。请只安装信任的来源，写入前核对顶部的仓库名和当前分支。
+
+### 从「发现」安装指定版本
+
+如果希望跟随本项目发布的固定版本，选择此方式即可。已从 Git 地址直接安装的用户无需重复安装。
+
+1. 在 **插件 → 实验性插件** 中开启「自定义插件索引」。
+2. 进入 **插件 → 发现 → 添加索引源**。如果已有索引，打开索引菜单，选择「管理索引源」。
+3. 粘贴仓库地址 `https://github.com/alobe/dsh-git-graph-flow.git`，保留默认分支和默认索引路径。打开 **Git Graph Flow**，选中兼容版本并安装。
+
+本项目的[自定义索引](https://github.com/alobe/dsh-git-graph-flow/blob/main/index.json)只列出 Git Graph Flow，每个版本固定到一个 Git 提交。也可以粘贴 [JSON 索引地址](https://raw.githubusercontent.com/alobe/dsh-git-graph-flow/main/index.json)。详见 [DSH 插件索引说明](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.5/docs/user/guide/plugin-market.zh.md)。
+
+### 命令行安装
+
+桌面版先启动一次以初始化配置，**完全退出应用**后在终端运行以下命令，完成后重新打开 DSH。
+
+```sh
+dsh plugin --profile desktop add github:alobe/dsh-git-graph-flow
+```
+
+使用 DSH Web 版时在运行 DSH 的主机上执行以下命令，随后重新启动对应服务。
+
+```sh
+dsh plugin --profile web add github:alobe/dsh-git-graph-flow
+```
+
+<details>
+<summary>macOS 提示找不到 dsh 命令</summary>
+
+默认安装位置可先在当前终端执行以下命令，再执行上面的安装命令。
+
+```sh
+export PATH="/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin:$PATH"
+```
+
+</details>
+
+### 更新与卸载
+
+- **从「发现」安装**　刷新项目索引，有兼容的新版本时，在详情页选择更新。
+- **从 Git 地址或旧版本地包安装**　先保存提交草稿，在插件页卸载旧版，再用上面的地址安装。若要切换到固定版本，卸载后改从「发现」安装。
+- **卸载**　在插件详情页选择「卸载」并确认。也可退出桌面版后执行下方命令，Web 版将 `desktop` 改为 `web`。
+
+```sh
+dsh plugin --profile desktop remove dsh-git-graph-flow
+```
+
+<details>
+<summary>离线安装与本地演示</summary>
+
+可以在能访问 GitHub 的机器上克隆并打包。需要 Git 2.39+、Node.js（22.x 从 22.19.0 起，或 24 及以上）和 npm。
 
 ```sh
 git clone https://github.com/alobe/dsh-git-graph-flow.git
 cd dsh-git-graph-flow
-npm run build
+npm pack
 ```
 
-用浏览器打开项目根目录的 `index.html`。选中 `a8f3c21`，点 `search.ts`，再切到并排视图，就能对照单关键词和多关键词搜索的实现。演示使用内置数据，操作不会执行 Git 命令。扫描工作区和操作真实仓库需要安装插件。
-
-### 安装到 DSH
-
-[插件清单](package.json) 声明支持 `>=0.3.0-rc.5 <0.4.0`，桌面实测环境为 macOS 上的 DSH `0.3.0-rc.5`。以下命令适用于 sh、bash 和 zsh。安装 Web 版时将 `desktop` 换成 `web`。
-
-1. **安装前请完全退出 DSH 桌面版。** 首次使用需先打开一次以初始化配置。 如果终端找不到 `dsh`，macOS 默认安装可先执行下方命令。
-
-   ```sh
-   export PATH="/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin:$PATH"
-   ```
-
-2. 在克隆的仓库根目录打包并安装。`npm pack` 会自动构建，DSH 会引用生成的 `.tgz`，请保留该文件。
-
-   ```sh
-   dir="$HOME/.dsh/local-plugins"
-   mkdir -p "$dir" &&
-     pkg=$(npm pack --silent --pack-destination "$dir") &&
-     dsh plugin --profile desktop add -w "$dir/$pkg" --offline --ignore-scripts
-   ```
-
-3. 重新打开 DSH，把项目文件夹或包含多个仓库的父目录加入工作区。进入会话，在**右侧栏 → 新标签页（＋）→ Git Graph** 打开插件。首次使用可先选一条提交核对文件和 Diff。
-
-> **操作真实仓库前，请核对顶部的仓库名和当前分支。** 插件使用本机 Git。暂存、提交、切换分支和合并会修改仓库，请只在信任的项目中操作。
-
-### 更新与卸载
-
-退出 DSH 后，在源码目录执行 `git pull --ff-only` 并重新打包安装即可更新。如需卸载，执行下方命令。Web 版同样使用 `--profile web`。
+把生成的 `.tgz` 复制到目标机器的固定目录。在 DSH「添加插件」中填写该文件的绝对路径，或在桌面版退出后使用以下命令。请将示例路径替换为实际路径，安装后保留该文件。
 
 ```sh
-dsh plugin --profile desktop remove -w dsh-git-graph-flow
+dsh plugin --profile desktop add "/absolute/path/dsh-git-graph-flow-0.1.31.tgz" --offline --ignore-scripts
 ```
+
+只想预览交互时，在源码目录运行 `npm run build`，用浏览器打开 `index.html`。选中 `a8f3c21`，点 `search.ts`，再切到并排视图。离线示例不会执行 Git 命令，扫描真实仓库需要安装插件。
+
+</details>
 
 ## 多仓库
 
@@ -123,8 +160,8 @@ dsh plugin --profile desktop remove -w dsh-git-graph-flow
 
 提交改动前运行 `npm test`。源码入口、回归检查和基准命令见 [贡献指南](https://github.com/alobe/dsh-git-graph-flow/blob/main/CONTRIBUTING.md)。[桌面验证记录](QA.md) 列出了多仓库切换、长 Diff、内存、CPU 和能耗的测试条件及逐轮结果。
 
-## 致谢与许可
+## 许可证与致谢
 
-提交图谱和比较交互参考了 [VS Code Git Graph](https://marketplace.visualstudio.com/items?itemName=mhutchie.git-graph)。图标来自 Lucide，版权及许可声明保留在 [src/icons.js](src/icons.js)。
+Git Graph Flow 采用 [MIT 许可证](LICENSE)。© 2026 alobe。
 
-本仓库目前未声明项目级开源许可证。
+提交图谱和比较交互参考了 [VS Code Git Graph](https://marketplace.visualstudio.com/items?itemName=mhutchie.git-graph)。Lucide 图标沿用其原有许可，版权与许可声明见 [src/icons.js](src/icons.js)。

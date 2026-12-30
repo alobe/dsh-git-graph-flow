@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Git Graph Flow",
+    "description": "Review commits, files and side-by-side diffs in the right sidebar. Keep your place across repositories, stage and commit changes, manage stashes and use Git Flow."
+  }
+}

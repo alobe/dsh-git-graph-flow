@@ -1,17 +1,32 @@
 {
   "name": "dsh-git-graph-flow",
-  "version": "0.1.30",
+  "version": "0.1.31",
   "description": "DeepSeek Harness 右栏中的 Git 提交图谱、Diff、工作区、Stash 和 Git Flow",
+  "license": "MIT",
+  "author": "alobe",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alobe/dsh-git-graph-flow.git"
+  },
+  "homepage": "https://github.com/alobe/dsh-git-graph-flow#readme",
+  "bugs": {
+    "url": "https://github.com/alobe/dsh-git-graph-flow/issues"
+  },
+  "keywords": ["dsh-plugin", "deepseek-harness", "git-graph", "git-flow", "diff", "stash", "multi-repo"],
+  "icon": "./icon.svg",
   "type": "module",
   "private": true,
   "main": "./host/index.js",
   "exports": {
     ".": "./host/index.js",
     "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json"
   },
   "files": [
+    "icon.svg",
+    "locale/*.json",
     "lib/client.js",
     "host",
     "cordis.patch.yml",
@@ -23,9 +38,6 @@
     "QA.md"
   ],
   "dsh": {
-    "engines": {
-      "dsh": ">=0.3.0-rc.5 <0.4.0"
-    },
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
@@ -44,6 +56,7 @@
     "bench:memory": "node bench/memory.mjs"
   },
   "engines": {
+    "dsh": ">=0.3.0-rc.5 <0.4.0",
     "node": "^22.19.0 || >=24"
   }
 }

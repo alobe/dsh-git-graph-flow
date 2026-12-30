@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Git Graph Flow",
+    "description": "在右侧栏浏览提交图谱、文件和分栏 Diff，切换仓库时保留查看位置。支持暂存、提交、Stash 和 Git Flow。"
+  }
+}
